@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { User } from 'firebase/auth';
-import { Moon, RefreshCw, Sun } from 'lucide-react';
+import { Moon, Settings2, Sun } from 'lucide-react';
 import {
   ATTENDANCE_STATUSES,
+  AttendanceAppState,
   AttendanceCellEntry,
-  AttendanceStoreState,
+  AttendanceStatus,
   ChangeLogEntry,
   DayShiftRecord,
   ScheduleRow,
+  SheetRowPayload,
   ShiftType,
 } from './types/attendance';
 import {
@@ -18,28 +19,21 @@ import {
   makeRecordKey,
 } from './data/schedule';
 import {
-  getAccessToken,
-  googleSignIn,
-  initAuth,
-  logoutGoogle,
-} from './lib/firebaseAuth';
-import {
-  createAttendanceSpreadsheet,
-  syncAttendanceToSpreadsheet,
-  verifyAndPrepareSpreadsheet,
-} from './lib/googleSheets';
+  DEFAULT_SCRIPT_URL,
+  isValidScriptUrl,
+  submitBatchRowsToGoogleSheet,
+} from './config/sheets';
 import { ActiveTab, TopBar } from './components/TopBar';
-import { AbsensiView } from './components/AbsensiView';
-import { TidakHadirView } from './components/TidakHadirView';
-import { RekapBulananView } from './components/RekapBulananView';
-import { SpreadsheetView } from './components/SpreadsheetView';
-import { ConfirmModal } from './components/ConfirmModal';
+import { FormInputView } from './components/FormInputView';
+import { JadwalView } from './components/JadwalView';
+import { RekapView } from './components/RekapView';
+import { SheetsSetupView } from './components/SheetsSetupView';
 import { ShareLinkModal } from './components/ShareLinkModal';
 
-const LOCAL_STORAGE_KEY = 'amb_shared_cache_v1';
+const STORAGE_KEY = 'amb_jamiewilson_state_v1';
 const TARGET_PATH = '/absensigurusmksmuliabuana';
 
-function getInitialPublicShareUrl(): string {
+function getInitialShareUrl(): string {
   try {
     const url = new URL(window.location.href);
     url.hostname = url.hostname.replace(/^ais-dev-/, 'ais-pre-');
@@ -49,23 +43,38 @@ function getInitialPublicShareUrl(): string {
   }
 }
 
-const EMPTY_STATE: AttendanceStoreState = {
-  records: {},
-  changeLog: [],
-  sheetConfig: {
-    spreadsheetId: '',
-    spreadsheetUrl: '',
-    spreadsheetTitle: '',
-    lastSyncedAt: null,
-    lastSyncedBy: null,
-  },
-};
+function loadInitialState(): AttendanceAppState {
+  const params = new URLSearchParams(window.location.search);
+  const queryScript = params.get('script')?.trim() || '';
+  const validQueryScript = isValidScriptUrl(queryScript) ? queryScript : '';
 
-type PendingModalAction =
-  | { type: 'create' }
-  | { type: 'link'; urlOrId: string }
-  | { type: 'sync' }
-  | null;
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<AttendanceAppState>;
+      const cachedScript =
+        typeof parsed.scriptUrl === 'string' && isValidScriptUrl(parsed.scriptUrl)
+          ? parsed.scriptUrl
+          : '';
+      return {
+        records:
+          parsed.records && typeof parsed.records === 'object' ? parsed.records : {},
+        changeLog: Array.isArray(parsed.changeLog) ? parsed.changeLog : [],
+        scriptUrl: validQueryScript || cachedScript || DEFAULT_SCRIPT_URL,
+        lastSubmittedAt: parsed.lastSubmittedAt || null,
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+
+  return {
+    records: {},
+    changeLog: [],
+    scriptUrl: validQueryScript || DEFAULT_SCRIPT_URL,
+    lastSubmittedAt: null,
+  };
+}
 
 export default function App() {
   const today = useMemo(() => getTodayIso(), []);
@@ -75,11 +84,13 @@ export default function App() {
     const shiftParam = params.get('shift');
     const dateParam = params.get('tanggal');
     const validTab: ActiveTab =
-      tabParam === 'abs' || tabParam === 'tdk' || tabParam === 'bln' || tabParam === 'sheet'
+      tabParam === 'form' ||
+      tabParam === 'jadwal' ||
+      tabParam === 'rekap' ||
+      tabParam === 'sheets'
         ? tabParam
-        : 'abs';
-    const validShift: ShiftType =
-      shiftParam === 'SIANG' ? 'SIANG' : 'PAGI';
+        : 'form';
+    const validShift: ShiftType = shiftParam === 'SIANG' ? 'SIANG' : 'PAGI';
     const validDate =
       dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : today;
     return { validTab, validShift, validDate };
@@ -90,29 +101,12 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialParams.validTab);
   const [month, setMonth] = useState<string>(initialParams.validDate.slice(0, 7));
 
-  const [storeState, setStoreState] = useState<AttendanceStoreState>(() => {
-    try {
-      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (cached) return JSON.parse(cached) as AttendanceStoreState;
-    } catch {
-      // ignore local storage error
-    }
-    return EMPTY_STATE;
-  });
-
-  const [isLoadingServer, setIsLoadingServer] = useState(true);
-  const [user, setUser] = useState<User | null>(null);
-  const [hasGoogleToken, setHasGoogleToken] = useState(false);
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [modalAction, setModalAction] = useState<PendingModalAction>(null);
+  const [state, setState] = useState<AttendanceAppState>(() => loadInitialState());
+  const [isSendingBatch, setIsSendingBatch] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
-  const [linkCopied, setLinkCopied] = useState(false);
-  const [shareUrl, setShareUrl] = useState<string>(() => getInitialPublicShareUrl());
+  const [shareUrl, setShareUrl] = useState<string>(() => getInitialShareUrl());
   const [toast, setToast] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
-  const isEditingPiketRef = useRef(false);
-  const serverAvailableRef = useRef<boolean | null>(null);
 
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     try {
@@ -134,7 +128,6 @@ export default function App() {
     }
   }, [darkMode]);
 
-  // Normalize browser URL path to /absensigurusmksmuliabuana while preserving query params
   useEffect(() => {
     if (window.location.pathname === '/' || window.location.pathname === '') {
       window.history.replaceState(
@@ -145,6 +138,31 @@ export default function App() {
     }
   }, []);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [state]);
+
+  useEffect(() => {
+    fetch('/api/public-info')
+      .then((res) =>
+        res.ok && res.headers.get('content-type')?.includes('application/json')
+          ? res.json()
+          : null
+      )
+      .then((info: { publicUrl?: string } | null) => {
+        if (info?.publicUrl) {
+          setShareUrl(info.publicUrl);
+        }
+      })
+      .catch(() => {
+        // static hosting fallback
+      });
+  }, []);
+
   const showToast = useCallback((message: string) => {
     setToast(message);
     if (toastTimerRef.current) {
@@ -152,93 +170,11 @@ export default function App() {
     }
     toastTimerRef.current = window.setTimeout(() => {
       setToast(null);
-    }, 2800);
-  }, []);
-
-  // Resolve canonical public URL from backend if available
-  useEffect(() => {
-    fetch('/api/public-info')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((info: { publicUrl?: string } | null) => {
-        if (info?.publicUrl) {
-          setShareUrl(info.publicUrl);
-        }
-      })
-      .catch(() => {
-        // keep client-computed public URL
-      });
-  }, []);
-
-  // Sync localStorage cache when storeState updates
-  useEffect(() => {
-    try {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(storeState));
-    } catch {
-      // ignore
-    }
-  }, [storeState]);
-
-  // Load shared state from backend
-  const fetchServerState = useCallback(async () => {
-    if (isEditingPiketRef.current) return;
-    try {
-      const res = await fetch('/api/state');
-      const isJson = res.headers.get('content-type')?.includes('application/json');
-      if (res.ok && isJson && !isEditingPiketRef.current) {
-        serverAvailableRef.current = true;
-        const data = (await res.json()) as AttendanceStoreState;
-        setStoreState(data);
-      } else if (!isJson) {
-        serverAvailableRef.current = false;
-      }
-    } catch {
-      serverAvailableRef.current = false;
-    } finally {
-      setIsLoadingServer(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchServerState();
-
-    const handleVisibilityOrFocus = () => {
-      if (document.visibilityState === 'visible') {
-        fetchServerState();
-      }
-    };
-
-    window.addEventListener('focus', handleVisibilityOrFocus);
-    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
-    const pollId = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        fetchServerState();
-      }
-    }, 20000);
-
-    return () => {
-      window.removeEventListener('focus', handleVisibilityOrFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
-      window.clearInterval(pollId);
-    };
-  }, [fetchServerState]);
-
-  // Firebase Google Auth listener
-  useEffect(() => {
-    const unsub = initAuth(
-      (authUser) => {
-        setUser(authUser);
-        setHasGoogleToken(true);
-      },
-      (authUser) => {
-        setUser(authUser);
-        setHasGoogleToken(false);
-      }
-    );
-    return () => unsub();
+    }, 3000);
   }, []);
 
   const recordKey = makeRecordKey(dateIso, shift);
-  const currentRecord: DayShiftRecord | undefined = storeState.records[recordKey];
+  const currentRecord: DayShiftRecord | undefined = state.records[recordKey];
   const autoPresent = currentRecord ? currentRecord.a !== 0 : true;
   const guruPiket = currentRecord?.p || '';
 
@@ -272,86 +208,54 @@ export default function App() {
     return { total: rows.length, counts, blank };
   }, [rows]);
 
-  const pendingSyncCount = useMemo(
-    () => storeState.changeLog.filter((l) => !l.synced).length,
-    [storeState.changeLog]
+  const pendingLogs = useMemo(
+    () => state.changeLog.filter((item) => !item.synced),
+    [state.changeLog]
   );
 
-  const persistRecordToServer = useCallback(
-    async (
-      key: string,
-      nextRecord: DayShiftRecord,
-      newLogs: ChangeLogEntry[]
-    ) => {
-      setStoreState((prev) => ({
+  const scriptConfigured = isValidScriptUrl(state.scriptUrl);
+
+  const handleChangePiket = (name: string) => {
+    setState((prev) => {
+      const existing = prev.records[recordKey] || { p: '', a: 1, r: {} };
+      return {
         ...prev,
         records: {
           ...prev.records,
-          [key]: nextRecord,
+          [recordKey]: {
+            ...existing,
+            p: name,
+            updatedAt: new Date().toISOString(),
+          },
         },
-        changeLog: [...prev.changeLog, ...newLogs],
-      }));
-
-      if (serverAvailableRef.current === false) {
-        return;
-      }
-
-      try {
-        const res = await fetch('/api/attendance/save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            recordKey: key,
-            record: nextRecord,
-            logEntries: newLogs,
-          }),
-        });
-        const isJson = res.headers.get('content-type')?.includes('application/json');
-        if (res.ok && isJson) {
-          serverAvailableRef.current = true;
-          const updated = (await res.json()) as AttendanceStoreState;
-          setStoreState(updated);
-        }
-      } catch {
-        if (serverAvailableRef.current === true) {
-          showToast('Tersimpan lokal (gagal terhubung ke server)');
-        }
-      }
-    },
-    [showToast]
-  );
-
-  const handlePiketChange = (name: string) => {
-    isEditingPiketRef.current = true;
-    const base: DayShiftRecord = currentRecord
-      ? { ...currentRecord, r: { ...currentRecord.r } }
-      : { p: '', a: 1, r: {} };
-    base.p = name;
-    setStoreState((prev) => ({
-      ...prev,
-      records: { ...prev.records, [recordKey]: base },
-    }));
-  };
-
-  const handlePiketBlur = () => {
-    isEditingPiketRef.current = false;
-    const base: DayShiftRecord = currentRecord
-      ? { ...currentRecord, r: { ...currentRecord.r } }
-      : { p: '', a: 1, r: {} };
-    persistRecordToServer(recordKey, base, []);
-    showToast('Nama guru piket tersimpan');
+      };
+    });
   };
 
   const handleAutoPresentChange = (val: string) => {
-    const base: DayShiftRecord = currentRecord
-      ? { ...currentRecord, r: { ...currentRecord.r } }
-      : { p: '', a: 1, r: {} };
-    base.a = val === '0' ? 0 : 1;
-    persistRecordToServer(recordKey, base, []);
+    setState((prev) => {
+      const existing = prev.records[recordKey] || { p: '', a: 1, r: {} };
+      return {
+        ...prev,
+        records: {
+          ...prev.records,
+          [recordKey]: {
+            ...existing,
+            a: val === '0' ? 0 : 1,
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      };
+    });
   };
 
-  const createLogEntry = useCallback(
-    (row: ScheduleRow, cell: AttendanceCellEntry, piketName: string): ChangeLogEntry => ({
+  const makeLogEntry = useCallback(
+    (
+      row: ScheduleRow,
+      cell: AttendanceCellEntry,
+      piketName: string,
+      synced: boolean
+    ): ChangeLogEntry => ({
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       timestamp: new Date().toISOString(),
       date: dateIso,
@@ -367,269 +271,215 @@ export default function App() {
       keterangan: cell.k || '',
       pengganti: cell.p || '',
       guruPiket: piketName,
-      actor: user?.email || piketName || 'Guru Piket (Chrome)',
-      synced: false,
+      synced,
     }),
-    [dateIso, shift, autoPresent, user]
+    [dateIso, shift, autoPresent]
   );
 
   const handleUpdateEntry = (
     row: ScheduleRow,
     patch: Partial<AttendanceCellEntry>
   ) => {
-    const base: DayShiftRecord = currentRecord
-      ? { ...currentRecord, r: { ...currentRecord.r } }
-      : { p: guruPiket, a: 1, r: {} };
-
-    const existing = base.r[row.id] || {};
-    const nextCell: AttendanceCellEntry = {
-      ...existing,
-      ...patch,
-    };
-    if (!nextCell.s) {
-      nextCell.s = row.s || (autoPresent ? 'Hadir' : '');
-    }
-
-    base.r[row.id] = nextCell;
-    const log = createLogEntry(row, nextCell, base.p);
-    persistRecordToServer(recordKey, base, [log]);
-    showToast('Absensi tersimpan');
+    setState((prev) => {
+      const existingRec = prev.records[recordKey] || { p: '', a: 1, r: {} };
+      const existingCell = existingRec.r[row.id] || {};
+      const nextCell: AttendanceCellEntry = {
+        ...existingCell,
+        ...patch,
+      };
+      if (!nextCell.s) {
+        nextCell.s = row.s || (autoPresent ? 'Hadir' : '');
+      }
+      const nextRecord: DayShiftRecord = {
+        ...existingRec,
+        r: {
+          ...existingRec.r,
+          [row.id]: nextCell,
+        },
+        updatedAt: new Date().toISOString(),
+      };
+      const log = makeLogEntry(row, nextCell, nextRecord.p, false);
+      return {
+        ...prev,
+        records: {
+          ...prev.records,
+          [recordKey]: nextRecord,
+        },
+        changeLog: [...prev.changeLog, log].slice(-2000),
+      };
+    });
+    showToast('Perubahan dicatat (siap dikirim ke Sheets)');
   };
 
   const handleApplyAllForTeacher = (sourceRow: ScheduleRow) => {
-    const base: DayShiftRecord = currentRecord
-      ? { ...currentRecord, r: { ...currentRecord.r } }
-      : { p: guruPiket, a: 1, r: {} };
-
-    const srcCell: AttendanceCellEntry = base.r[sourceRow.id] || {
-      s: sourceRow.s,
-      j: sourceRow.j,
-      k: sourceRow.k,
-      p: sourceRow.p,
-    };
-
     const matchingRows = rows.filter((r) => r.kode === sourceRow.kode);
-    const logs: ChangeLogEntry[] = [];
+    setState((prev) => {
+      const existingRec = prev.records[recordKey] || { p: '', a: 1, r: {} };
+      const srcCell: AttendanceCellEntry = existingRec.r[sourceRow.id] || {
+        s: sourceRow.s,
+        j: sourceRow.j,
+        k: sourceRow.k,
+        p: sourceRow.p,
+      };
+      const nextMap = { ...existingRec.r };
+      const logs: ChangeLogEntry[] = [];
 
-    matchingRows.forEach((target) => {
-      base.r[target.id] = { ...srcCell };
-      logs.push(createLogEntry(target, srcCell, base.p));
+      matchingRows.forEach((target) => {
+        nextMap[target.id] = { ...srcCell };
+        logs.push(makeLogEntry(target, srcCell, existingRec.p, false));
+      });
+
+      return {
+        ...prev,
+        records: {
+          ...prev.records,
+          [recordKey]: {
+            ...existingRec,
+            r: nextMap,
+            updatedAt: new Date().toISOString(),
+          },
+        },
+        changeLog: [...prev.changeLog, ...logs].slice(-2000),
+      };
     });
-
-    persistRecordToServer(recordKey, base, logs);
     showToast(`Diterapkan ke ${matchingRows.length} jam mengajar ${sourceRow.guru}`);
   };
 
-  const handleCopyShareLink = async () => {
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      setLinkCopied(true);
-      window.setTimeout(() => setLinkCopied(false), 2200);
-      showToast('Link publik untuk Chrome berhasil disalin');
-    } catch {
-      showToast('Salin link langsung dari kotak alamat di atas');
-    }
+  const handleRecordFormSubmission = (payload: {
+    date: string;
+    shift: ShiftType;
+    jam: number;
+    timeRange: string;
+    kelas: string;
+    kode: number;
+    guru: string;
+    status: AttendanceStatus;
+    jamMasuk: string;
+    keterangan: string;
+    pengganti: string;
+    guruPiket: string;
+    synced: boolean;
+  }) => {
+    const targetKey = makeRecordKey(payload.date, payload.shift);
+    const cellId = `${payload.jam}|${payload.kelas}|${payload.kode}`;
+
+    setState((prev) => {
+      const existingRec = prev.records[targetKey] || {
+        p: payload.guruPiket,
+        a: 1,
+        r: {},
+      };
+      const log: ChangeLogEntry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        timestamp: new Date().toISOString(),
+        date: payload.date,
+        dayName: getDayName(payload.date),
+        shift: payload.shift,
+        jam: payload.jam,
+        timeRange: payload.timeRange,
+        kelas: payload.kelas,
+        kode: payload.kode,
+        guru: payload.guru,
+        status: payload.status || 'Hadir',
+        jamMasuk: payload.jamMasuk,
+        keterangan: payload.keterangan,
+        pengganti: payload.pengganti,
+        guruPiket: payload.guruPiket,
+        synced: payload.synced,
+      };
+
+      return {
+        ...prev,
+        records: {
+          ...prev.records,
+          [targetKey]: {
+            ...existingRec,
+            p: payload.guruPiket || existingRec.p,
+            r: {
+              ...existingRec.r,
+              [cellId]: {
+                s: payload.status,
+                j: payload.jamMasuk,
+                k: payload.keterangan,
+                p: payload.pengganti,
+              },
+            },
+            updatedAt: new Date().toISOString(),
+          },
+        },
+        changeLog: [...prev.changeLog, log].slice(-2000),
+        lastSubmittedAt: payload.synced
+          ? new Date().toISOString()
+          : prev.lastSubmittedAt,
+      };
+    });
   };
 
-  const handleOpenShareModal = () => {
-    setShareModalOpen(true);
-  };
-
-  const handleSignIn = async () => {
-    setIsLoggingIn(true);
-    try {
-      const result = await googleSignIn();
-      setUser(result.user);
-      setHasGoogleToken(true);
-      showToast(`Terhubung ke Google (${result.user.email})`);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Gagal masuk dengan Google';
-      showToast(msg);
-    } finally {
-      setIsLoggingIn(false);
-    }
-  };
-
-  const handleSignOut = async () => {
-    await logoutGoogle();
-    setUser(null);
-    setHasGoogleToken(false);
-    showToast('Keluar dari akun Google');
-  };
-
-  const executeConfirmedSheetAction = async () => {
-    if (!modalAction) return;
-    const token = getAccessToken();
-    if (!token) {
-      setModalAction(null);
-      setHasGoogleToken(false);
-      showToast('Sesi Google berakhir. Silakan Sign in with Google kembali.');
+  const handleSendPendingToSheet = async () => {
+    if (!scriptConfigured) {
+      setActiveTab('sheets');
+      showToast('Pasang URL Apps Script terlebih dahulu');
       return;
     }
+    if (pendingLogs.length === 0) return;
 
-    setIsSyncing(true);
+    setIsSendingBatch(true);
     try {
-      if (modalAction.type === 'create') {
-        const createdConfig = await createAttendanceSpreadsheet(token);
-        const cfgRes = await fetch('/api/sheet-config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(createdConfig),
-        });
-        let latestState = storeState;
-        if (cfgRes.ok) {
-          latestState = (await cfgRes.json()) as AttendanceStoreState;
-          setStoreState(latestState);
-        }
+      const payloadRows: SheetRowPayload[] = pendingLogs.map((log) => ({
+        id: log.id,
+        tanggal: log.date,
+        shift: log.shift,
+        guru_piket: log.guruPiket,
+        jam_pelajaran: log.timeRange
+          ? `Jam ke-${log.jam} (${log.timeRange})`
+          : `Jam ke-${log.jam}`,
+        kelas_mengajar: `${log.kelas} — ${log.guru} (Kode ${log.kode})`,
+        status_kehadiran: log.status,
+        jam_masuk: log.jamMasuk,
+        keterangan: log.keterangan,
+        guru_pengganti: log.pengganti,
+      }));
 
-        // Immediately sync existing data into newly created spreadsheet
-        const syncResult = await syncAttendanceToSpreadsheet(
-          token,
-          createdConfig.spreadsheetId,
-          latestState
-        );
-        const completeRes = await fetch('/api/sync-complete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            syncedLogIds: syncResult.syncedLogIds,
-            syncedBy: user?.email || 'Admin',
-          }),
-        });
-        if (completeRes.ok) {
-          setStoreState((await completeRes.json()) as AttendanceStoreState);
-        }
-        showToast('Spreadsheet baru dibuat dan seluruh data berhasil dicatat');
-      } else if (modalAction.type === 'link') {
-        const preparedConfig = await verifyAndPrepareSpreadsheet(
-          token,
-          modalAction.urlOrId
-        );
-        const cfgRes = await fetch('/api/sheet-config', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(preparedConfig),
-        });
-        let latestState = storeState;
-        if (cfgRes.ok) {
-          latestState = (await cfgRes.json()) as AttendanceStoreState;
-          setStoreState(latestState);
-        }
+      await submitBatchRowsToGoogleSheet(state.scriptUrl, payloadRows);
+      const sentIds = new Set(pendingLogs.map((l) => l.id));
 
-        const syncResult = await syncAttendanceToSpreadsheet(
-          token,
-          preparedConfig.spreadsheetId,
-          latestState
-        );
-        const completeRes = await fetch('/api/sync-complete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            syncedLogIds: syncResult.syncedLogIds,
-            syncedBy: user?.email || 'Admin',
-          }),
-        });
-        if (completeRes.ok) {
-          setStoreState((await completeRes.json()) as AttendanceStoreState);
-        }
-        showToast('Spreadsheet terhubung dan data berhasil disinkronkan');
-      } else if (modalAction.type === 'sync') {
-        const spreadsheetId = storeState.sheetConfig.spreadsheetId;
-        if (!spreadsheetId) {
-          throw new Error('Spreadsheet belum terhubung.');
-        }
-        const syncResult = await syncAttendanceToSpreadsheet(
-          token,
-          spreadsheetId,
-          storeState
-        );
-        const completeRes = await fetch('/api/sync-complete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            syncedLogIds: syncResult.syncedLogIds,
-            syncedBy: user?.email || 'Admin',
-          }),
-        });
-        if (completeRes.ok) {
-          setStoreState((await completeRes.json()) as AttendanceStoreState);
-        }
-        showToast(
-          `Berhasil mencatat ${syncResult.syncedLogIds.length} input baru & memperbarui rekap`
-        );
-      }
-      setModalAction(null);
+      setState((prev) => ({
+        ...prev,
+        changeLog: prev.changeLog.map((entry) =>
+          sentIds.has(entry.id) ? { ...entry, synced: true } : entry
+        ),
+        lastSubmittedAt: new Date().toISOString(),
+      }));
+      showToast(`${payloadRows.length} baris berhasil dikirim ke Google Sheets`);
     } catch (err: unknown) {
-      const errorObj = err as Error & { status?: number };
-      if (errorObj.status === 401) {
-        setHasGoogleToken(false);
-        showToast('Token Google kedaluwarsa. Klik Sign in with Google untuk masuk lagi.');
-      } else {
-        showToast(errorObj.message || 'Gagal memproses Google Spreadsheet');
-      }
-      setModalAction(null);
+      showToast(
+        err instanceof Error ? err.message : 'Gagal mengirim data ke Google Sheets'
+      );
     } finally {
-      setIsSyncing(false);
+      setIsSendingBatch(false);
     }
+  };
+
+  const handleSaveScriptUrl = (url: string) => {
+    setState((prev) => ({
+      ...prev,
+      scriptUrl: url,
+    }));
   };
 
   const dayName = getDayName(dateIso);
   const formattedDate = dateIso.split('-').reverse().join('/');
-  const totalRecordedDays = Object.keys(storeState.records).length;
-
-  const modalCopy = useMemo(() => {
-    if (!modalAction) return null;
-    if (modalAction.type === 'create') {
-      return {
-        title: 'Buat Google Spreadsheet Rekapan Baru?',
-        description:
-          'Aplikasi akan membuat file Google Spreadsheet baru di akun Google Anda dan langsung mencatat seluruh data absensi yang sudah tersimpan.',
-        details: [
-          'Judul: Rekap Absensi Guru - SMA/SMK Mulia Buana (2026/2027)',
-          'Tab yang dibuat: Log_Input, Rekap_Harian, Ketidakhadiran, Rekap_Bulanan',
-          `Data awal yang akan ditulis: ${totalRecordedDays} sesi tanggal/shift dan ${pendingSyncCount} log input`,
-        ],
-        confirmLabel: 'Buat & Catat Sekarang',
-      };
-    }
-    if (modalAction.type === 'link') {
-      return {
-        title: 'Hubungkan & Perbarui Google Spreadsheet?',
-        description:
-          'Aplikasi akan menyiapkan 4 tab standar pada Google Spreadsheet tujuan dan memperbarui isi rekapannya dengan data terbaru dari website.',
-        details: [
-          `Target Spreadsheet: ${modalAction.urlOrId}`,
-          'Tab yang disiapkan/diperbarui: Log_Input, Rekap_Harian, Ketidakhadiran, Rekap_Bulanan',
-          `Data yang akan disinkronkan: ${totalRecordedDays} sesi tanggal/shift dan ${pendingSyncCount} input baru`,
-        ],
-        confirmLabel: 'Hubungkan & Sinkronkan',
-      };
-    }
-    return {
-      title: 'Konfirmasi Sinkronisasi ke Google Spreadsheet',
-      description: `Apakah Anda yakin ingin mengirim dan memperbarui rekapan di "${
-        storeState.sheetConfig.spreadsheetTitle || 'Google Spreadsheet'
-      }"?`,
-      details: [
-        `Tab Log_Input: Menambahkan ${pendingSyncCount} catatan input terbaru secara kronologis`,
-        `Tab Rekap_Harian & Ketidakhadiran: Memperbarui ${totalRecordedDays} sesi tanggal/shift secara rapi`,
-        'Tab Rekap_Bulanan: Memperbarui ringkasan JP dan persentase hadir per guru',
-      ],
-      confirmLabel: 'Kirim ke Spreadsheet',
-    };
-  }, [modalAction, pendingSyncCount, totalRecordedDays, storeState.sheetConfig.spreadsheetTitle]);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <TopBar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        onCopyShareLink={handleOpenShareModal}
-        pendingSyncCount={pendingSyncCount}
+        onOpenShare={() => setShareModalOpen(true)}
+        pendingCount={pendingLogs.length}
       />
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-        {/* Page Heading + Workspace Quick Actions */}
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
@@ -649,16 +499,12 @@ export default function App() {
           <div className="no-print flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => setActiveTab('sheet')}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              onClick={() => setActiveTab('sheets')}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+              <Settings2 className="h-3.5 w-3.5" />
               <span>
-                {storeState.sheetConfig.spreadsheetId
-                  ? pendingSyncCount > 0
-                    ? `Spreadsheet (${pendingSyncCount} belum sinkron)`
-                    : 'Spreadsheet Terhubung'
-                  : 'Hubungkan Spreadsheet'}
+                {scriptConfigured ? 'Google Sheets Terhubung' : 'Pasang Google Sheets'}
               </span>
             </button>
 
@@ -666,7 +512,7 @@ export default function App() {
               type="button"
               onClick={() => setDarkMode((prev) => !prev)}
               aria-label="Ubah tema tampilan"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             >
               {darkMode ? (
                 <>
@@ -683,8 +529,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Controls Card (shown on attendance tabs) */}
-        {activeTab !== 'sheet' && (
+        {(activeTab === 'jadwal' || activeTab === 'rekap') && (
           <>
             <section className="no-print rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -745,11 +590,7 @@ export default function App() {
                     id="guru-piket-input"
                     type="text"
                     value={guruPiket}
-                    onFocus={() => {
-                      isEditingPiketRef.current = true;
-                    }}
-                    onChange={(e) => handlePiketChange(e.target.value)}
-                    onBlur={handlePiketBlur}
+                    onChange={(e) => handleChangePiket(e.target.value)}
                     placeholder="Nama guru piket"
                     className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                   />
@@ -775,16 +616,6 @@ export default function App() {
               </div>
             </section>
 
-            {/* Schedule Context Note */}
-            <div className="mt-3 px-1 text-xs text-slate-600 dark:text-slate-400">
-              {currentSchedule
-                ? `${dayName}, ${formattedDate} · Shift ${
-                    shift === 'PAGI' ? 'Pagi' : 'Siang'
-                  } · ${currentSchedule.N}`
-                : `${dayName} tidak ada jadwal KBM. Pilih tanggal Senin sampai Jumat.`}
-            </div>
-
-            {/* KPI Stats Strip */}
             <section
               aria-label="Ringkasan kehadiran hari ini"
               className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8"
@@ -810,78 +641,62 @@ export default function App() {
           </>
         )}
 
-        {/* Active View Content */}
         <div className="mt-5">
-          {isLoadingServer && Object.keys(storeState.records).length === 0 ? (
-            <div className="rounded-xl border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-              Memuat data absensi...
-            </div>
-          ) : activeTab === 'abs' ? (
-            <AbsensiView
+          {activeTab === 'form' ? (
+            <FormInputView
+              dateIso={dateIso}
+              shift={shift}
+              guruPiket={guruPiket}
+              scriptUrl={state.scriptUrl}
+              onChangeDate={setDateIso}
+              onChangeShift={setShift}
+              onChangeGuruPiket={handleChangePiket}
+              onOpenSheetsSetup={() => setActiveTab('sheets')}
+              onRecordFormSubmission={handleRecordFormSubmission}
+              onNotify={showToast}
+            />
+          ) : activeTab === 'jadwal' ? (
+            <JadwalView
               rows={rows}
               autoPresent={autoPresent}
               hasSchedule={Boolean(currentSchedule)}
+              pendingCount={pendingLogs.length}
+              isSendingBatch={isSendingBatch}
+              scriptConfigured={scriptConfigured}
               onUpdateEntry={handleUpdateEntry}
               onApplyAllForTeacher={handleApplyAllForTeacher}
+              onSendPendingToSheet={handleSendPendingToSheet}
+              onOpenSheetsSetup={() => setActiveTab('sheets')}
             />
-          ) : activeTab === 'tdk' ? (
-            <TidakHadirView
+          ) : activeTab === 'rekap' ? (
+            <RekapView
               rows={rows}
+              records={state.records}
               shift={shift}
               dateIso={dateIso}
-              hasSchedule={Boolean(currentSchedule)}
-            />
-          ) : activeTab === 'bln' ? (
-            <RekapBulananView
-              records={storeState.records}
               month={month}
+              hasSchedule={Boolean(currentSchedule)}
               onChangeMonth={setMonth}
             />
           ) : (
-            <SpreadsheetView
-              shareUrl={shareUrl}
-              user={user}
-              hasGoogleToken={hasGoogleToken}
-              isLoggingIn={isLoggingIn}
-              isSyncing={isSyncing}
-              state={storeState}
-              onCopyShareLink={handleCopyShareLink}
-              onSignIn={handleSignIn}
-              onSignOut={handleSignOut}
-              onRequestCreateSpreadsheet={() => setModalAction({ type: 'create' })}
-              onRequestLinkSpreadsheet={(urlOrId) =>
-                setModalAction({ type: 'link', urlOrId })
-              }
-              onRequestSyncSpreadsheet={() => setModalAction({ type: 'sync' })}
+            <SheetsSetupView
+              scriptUrl={state.scriptUrl}
+              changeLog={state.changeLog}
+              onSaveScriptUrl={handleSaveScriptUrl}
+              onNotify={showToast}
             />
           )}
         </div>
       </main>
 
-      {/* Confirmation Dialog for Spreadsheet Writes */}
-      {modalCopy && (
-        <ConfirmModal
-          open={Boolean(modalAction)}
-          title={modalCopy.title}
-          description={modalCopy.description}
-          details={modalCopy.details}
-          confirmLabel={modalCopy.confirmLabel}
-          busy={isSyncing}
-          onConfirm={executeConfirmedSheetAction}
-          onCancel={() => !isSyncing && setModalAction(null)}
-        />
-      )}
-
-      {/* Share Link Modal */}
       <ShareLinkModal
         open={shareModalOpen}
-        shareUrl={shareUrl}
-        copied={linkCopied}
-        onCopy={handleCopyShareLink}
+        baseShareUrl={shareUrl}
+        scriptUrl={state.scriptUrl}
+        onNotify={showToast}
         onClose={() => setShareModalOpen(false)}
       />
 
-      {/* Toast Notification */}
       {toast && (
         <div
           role="status"

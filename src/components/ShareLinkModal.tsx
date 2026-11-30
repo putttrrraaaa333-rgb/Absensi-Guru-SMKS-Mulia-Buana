@@ -1,43 +1,68 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Check, Copy, ExternalLink, Globe, Share2, X } from 'lucide-react';
+import { DEFAULT_SCRIPT_URL, isValidScriptUrl } from '../config/sheets';
 
 interface ShareLinkModalProps {
   open: boolean;
-  shareUrl: string;
-  copied: boolean;
-  onCopy: () => void;
+  baseShareUrl: string;
+  scriptUrl: string;
+  onNotify: (msg: string) => void;
   onClose: () => void;
 }
 
 export const ShareLinkModal: React.FC<ShareLinkModalProps> = ({
   open,
-  shareUrl,
-  copied,
-  onCopy,
+  baseShareUrl,
+  scriptUrl,
+  onNotify,
   onClose,
 }) => {
+  const isCustomScript =
+    isValidScriptUrl(scriptUrl) && scriptUrl.trim() !== DEFAULT_SCRIPT_URL;
+  const [includeScript, setIncludeScript] = useState(isCustomScript);
+  const [copied, setCopied] = useState(false);
+
+  const effectiveUrl = useMemo(() => {
+    if (includeScript && isCustomScript) {
+      const url = new URL(baseShareUrl);
+      url.searchParams.set('script', scriptUrl.trim());
+      return url.toString();
+    }
+    return baseShareUrl;
+  }, [baseShareUrl, includeScript, isCustomScript, scriptUrl]);
+
   if (!open) return null;
 
-  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
-    `Link Absensi Guru Piket SMA/SMK Mulia Buana (buka di Chrome):\n${shareUrl}`
-  )}`;
-
-  const handleNativeShare = async () => {
-    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
-      try {
-        await navigator.share({
-          title: 'Absensi Guru Piket SMA/SMK Mulia Buana',
-          text: 'Silakan akses dan isi absensi guru piket melalui link berikut di Chrome:',
-          url: shareUrl,
-        });
-      } catch {
-        // user cancelled share dialog
-      }
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(effectiveUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+      onNotify('Link berhasil disalin');
+    } catch {
+      onNotify('Salin link langsung dari kotak alamat di atas');
     }
   };
 
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
+    `Link Absensi Guru Piket SMA/SMK Mulia Buana (buka di Chrome):\n${effectiveUrl}`
+  )}`;
+
   const canNativeShare =
     typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  const handleNativeShare = async () => {
+    if (!canNativeShare) return;
+    try {
+      await navigator.share({
+        title: 'Absensi Guru Piket SMA/SMK Mulia Buana',
+        text: 'Silakan isi absensi guru piket langsung di Chrome:',
+        url: effectiveUrl,
+      });
+    } catch {
+      // user cancelled
+    }
+  };
 
   return (
     <div
@@ -61,10 +86,10 @@ export const ShareLinkModal: React.FC<ShareLinkModalProps> = ({
                 id="share-modal-title"
                 className="font-display text-base font-bold text-slate-900 dark:text-slate-100"
               >
-                Link Akses Publik (Google &amp; Chrome)
+                Bagikan Link Absensi (Chrome)
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Dapat dibuka langsung oleh siapa saja tanpa perlu login terlebih dahulu.
+                Guru piket dapat langsung mengisi dan mengirim ke Google Sheets tanpa login.
               </p>
             </div>
           </div>
@@ -79,45 +104,42 @@ export const ShareLinkModal: React.FC<ShareLinkModalProps> = ({
           </button>
         </div>
 
-        <div className="mt-4">
-          <label
-            htmlFor="public-share-url-input"
-            className="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300"
-          >
-            Alamat Link Website
-          </label>
+        <div className="mt-4 space-y-3">
+          {isCustomScript && (
+            <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={includeScript}
+                onChange={(e) => setIncludeScript(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+              />
+              <span>Sertakan URL Apps Script agar perangkat penerima langsung terhubung ke Google Sheets</span>
+            </label>
+          )}
+
           <div className="flex flex-col gap-2 sm:flex-row">
             <input
-              id="public-share-url-input"
               type="text"
               readOnly
-              value={shareUrl}
+              value={effectiveUrl}
+              aria-label="Link website absensi"
               onClick={(e) => (e.target as HTMLInputElement).select()}
               className="w-full flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
             />
             <button
               type="button"
-              onClick={onCopy}
+              onClick={handleCopy}
               className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
             >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5" />
-                  <span>Tersalin</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>Salin Link</span>
-                </>
-              )}
+              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+              <span>{copied ? 'Tersalin' : 'Salin Link'}</span>
             </button>
           </div>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <a
-            href={shareUrl}
+            href={effectiveUrl}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
@@ -147,19 +169,6 @@ export const ShareLinkModal: React.FC<ShareLinkModalProps> = ({
             </button>
           )}
         </div>
-
-        <p className="mt-4 rounded-lg bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-600 dark:bg-slate-950 dark:text-slate-400">
-          Tips: Guru piket dapat membuka link ini di Chrome (HP atau laptop) lalu memilih{' '}
-          <strong className="font-semibold text-slate-800 dark:text-slate-200">
-            Tambahkan ke Layar Utama / Bookmark
-          </strong>{' '}
-          agar mudah dibuka setiap hari. Jika muncul error <em>Not Found</em> saat membuka link{' '}
-          <code className="font-mono">ais-pre-...</code>, pastikan Anda sudah menekan tombol{' '}
-          <strong className="font-semibold text-slate-800 dark:text-slate-200">
-            Share / Deploy
-          </strong>{' '}
-          di pojok kanan atas Google AI Studio terlebih dahulu agar link publik aktif.
-        </p>
       </div>
     </div>
   );

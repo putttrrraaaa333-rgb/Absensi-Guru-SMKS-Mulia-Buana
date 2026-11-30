@@ -32,6 +32,20 @@ export interface DayShiftRecord {
   updatedAt?: string;
 }
 
+export interface SheetRowPayload {
+  id?: string;
+  timestamp?: string;
+  tanggal: string;
+  shift: ShiftType;
+  guru_piket: string;
+  jam_pelajaran: string;
+  kelas_mengajar: string;
+  status_kehadiran: string;
+  jam_masuk: string;
+  keterangan: string;
+  guru_pengganti: string;
+}
+
 export interface ChangeLogEntry {
   id: string;
   timestamp: string;
@@ -48,22 +62,14 @@ export interface ChangeLogEntry {
   keterangan: string;
   pengganti: string;
   guruPiket: string;
-  actor: string;
   synced: boolean;
 }
 
-export interface SheetConfig {
-  spreadsheetId: string;
-  spreadsheetUrl: string;
-  spreadsheetTitle: string;
-  lastSyncedAt: string | null;
-  lastSyncedBy: string | null;
-}
-
-export interface AttendanceStoreState {
+export interface AttendanceAppState {
   records: Record<string, DayShiftRecord>; // key: `${date}|${shift}`
   changeLog: ChangeLogEntry[];
-  sheetConfig: SheetConfig;
+  scriptUrl: string;
+  lastSubmittedAt: string | null;
 }
 
 export interface ScheduleRow {

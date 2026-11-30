@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Send } from 'lucide-react';
 import {
   ATTENDANCE_STATUSES,
   AttendanceCellEntry,
@@ -8,20 +8,30 @@ import {
 } from '../types/attendance';
 import { getStatusSelectClass } from '../lib/statusStyles';
 
-interface AbsensiViewProps {
+interface JadwalViewProps {
   rows: ScheduleRow[];
   autoPresent: boolean;
   hasSchedule: boolean;
+  pendingCount: number;
+  isSendingBatch: boolean;
+  scriptConfigured: boolean;
   onUpdateEntry: (row: ScheduleRow, patch: Partial<AttendanceCellEntry>) => void;
   onApplyAllForTeacher: (sourceRow: ScheduleRow) => void;
+  onSendPendingToSheet: () => void;
+  onOpenSheetsSetup: () => void;
 }
 
-export const AbsensiView: React.FC<AbsensiViewProps> = ({
+export const JadwalView: React.FC<JadwalViewProps> = ({
   rows,
   autoPresent,
   hasSchedule,
+  pendingCount,
+  isSendingBatch,
+  scriptConfigured,
   onUpdateEntry,
   onApplyAllForTeacher,
+  onSendPendingToSheet,
+  onOpenSheetsSetup,
 }) => {
   const [query, setQuery] = useState('');
   const [jamFilter, setJamFilter] = useState<string>('ALL');
@@ -63,7 +73,7 @@ export const AbsensiView: React.FC<AbsensiViewProps> = ({
   if (!hasSchedule) {
     return (
       <div className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
-        Tidak ada jadwal pada hari ini. Pilih tanggal Senin sampai Jumat untuk mengisi absensi.
+        Tidak ada jadwal KBM pada hari ini. Pilih tanggal Senin sampai Jumat untuk mengisi absensi per jam.
       </div>
     );
   }
@@ -74,19 +84,19 @@ export const AbsensiView: React.FC<AbsensiViewProps> = ({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari nama guru, kode, atau kelas..."
-            className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-          />
-        </div>
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Cari nama guru, kode, kelas..."
+              className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
           <select
             aria-label="Filter jam pelajaran"
             value={jamFilter}
@@ -116,6 +126,34 @@ export const AbsensiView: React.FC<AbsensiViewProps> = ({
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {scriptConfigured ? (
+            <button
+              type="button"
+              disabled={pendingCount === 0 || isSendingBatch}
+              onClick={onSendPendingToSheet}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
+            >
+              <Send className="h-3.5 w-3.5" />
+              <span>
+                {isSendingBatch
+                  ? 'Mengirim ke Sheets...'
+                  : pendingCount > 0
+                    ? `Kirim ${pendingCount} Perubahan ke Sheets`
+                    : 'Semua Terkirim ke Sheets'}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenSheetsSetup}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <span>Pasang URL Google Sheets</span>
+            </button>
+          )}
         </div>
       </div>
 
