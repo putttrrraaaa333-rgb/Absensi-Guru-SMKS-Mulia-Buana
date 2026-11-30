@@ -58,7 +58,1035 @@
     />
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased">
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div x-data="absensiApp" x-cloak class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <!-- Top Bar (3-zone contract) -->
+      <header class="no-print border-b border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div class="mx-auto flex max-w-6xl items-center justify-between gap-8 px-4 py-3.5 sm:px-6">
+          <a
+            href="/absensigurusmksmuliabuana"
+            @click.prevent="activeTab = 'form'"
+            class="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 dark:text-slate-100 sm:text-lg"
+          >
+            absensigurusmksmuliabuana
+          </a>
+
+          <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-6 text-sm font-medium">
+            <button
+              type="button"
+              @click="activeTab = 'form'"
+              :class="activeTab === 'form' ? 'font-semibold text-blue-700 dark:text-blue-400' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'"
+              class="relative py-1 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <span>Form Input</span>
+              <span x-show="activeTab === 'form'" class="absolute inset-x-0 -bottom-[15px] h-0.5 bg-blue-700 dark:bg-blue-400"></span>
+            </button>
+
+            <button
+              type="button"
+              @click="activeTab = 'jadwal'"
+              :class="activeTab === 'jadwal' ? 'font-semibold text-blue-700 dark:text-blue-400' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'"
+              class="relative py-1 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <span x-text="pendingLogs.length > 0 ? `Jadwal Jam (${pendingLogs.length})` : 'Jadwal Jam'"></span>
+              <span x-show="activeTab === 'jadwal'" class="absolute inset-x-0 -bottom-[15px] h-0.5 bg-blue-700 dark:bg-blue-400"></span>
+            </button>
+
+            <button
+              type="button"
+              @click="activeTab = 'rekap'"
+              :class="activeTab === 'rekap' ? 'font-semibold text-blue-700 dark:text-blue-400' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'"
+              class="relative py-1 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <span>Rekap</span>
+              <span x-show="activeTab === 'rekap'" class="absolute inset-x-0 -bottom-[15px] h-0.5 bg-blue-700 dark:bg-blue-400"></span>
+            </button>
+
+            <button
+              type="button"
+              @click="activeTab = 'sheets'"
+              :class="activeTab === 'sheets' ? 'font-semibold text-blue-700 dark:text-blue-400' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'"
+              class="relative py-1 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <span>Pengaturan Sheets</span>
+              <span x-show="activeTab === 'sheets'" class="absolute inset-x-0 -bottom-[15px] h-0.5 bg-blue-700 dark:bg-blue-400"></span>
+            </button>
+          </nav>
+
+          <div class="flex items-center shrink-0">
+            <button
+              type="button"
+              @click="shareModalOpen = true"
+              class="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+              </svg>
+              <span>Bagikan Link</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mobile navigation -->
+        <nav aria-label="Navigasi seluler" class="flex md:hidden items-center gap-5 overflow-x-auto border-t border-slate-100 px-4 py-2.5 text-xs font-medium dark:border-slate-800">
+          <button type="button" @click="activeTab = 'form'" :class="activeTab === 'form' ? 'font-semibold text-blue-700 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'" class="whitespace-nowrap shrink-0 py-0.5">
+            Form Input
+          </button>
+          <button type="button" @click="activeTab = 'jadwal'" :class="activeTab === 'jadwal' ? 'font-semibold text-blue-700 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'" class="whitespace-nowrap shrink-0 py-0.5">
+            <span x-text="pendingLogs.length > 0 ? `Jadwal Jam (${pendingLogs.length})` : 'Jadwal Jam'"></span>
+          </button>
+          <button type="button" @click="activeTab = 'rekap'" :class="activeTab === 'rekap' ? 'font-semibold text-blue-700 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'" class="whitespace-nowrap shrink-0 py-0.5">
+            Rekap
+          </button>
+          <button type="button" @click="activeTab = 'sheets'" :class="activeTab === 'sheets' ? 'font-semibold text-blue-700 dark:text-blue-400' : 'text-slate-600 dark:text-slate-400'" class="whitespace-nowrap shrink-0 py-0.5">
+            Pengaturan Sheets
+          </button>
+        </nav>
+      </header>
+
+      <main class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <!-- Page Heading + Workspace Actions -->
+        <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 class="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-2xl">
+              Absensi Guru Piket per Jam
+            </h1>
+            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">
+              <span>SMA/SMK Mulia Buana Parungpanjang</span>
+              <span aria-hidden="true"> · </span>
+              <span>Tahun Pelajaran 2026/2027</span>
+              <span aria-hidden="true"> · </span>
+              <span x-text="`${dayName}, ${formattedDate}`"></span>
+            </p>
+          </div>
+
+          <div class="no-print flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              @click="activeTab = 'sheets'"
+              class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>
+              </svg>
+              <span x-text="scriptConfigured ? 'Google Sheets Terhubung' : 'Pasang Google Sheets'"></span>
+            </button>
+
+            <button
+              type="button"
+              @click="toggleDarkMode()"
+              aria-label="Ubah tema tampilan"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <svg x-show="darkMode" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+              </svg>
+              <svg x-show="!darkMode" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+              </svg>
+              <span x-text="darkMode ? 'Terang' : 'Gelap'"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Shared Controls & KPI Strip (Jadwal & Rekap tabs) -->
+        <template x-if="activeTab === 'jadwal' || activeTab === 'rekap'">
+          <div>
+            <section class="no-print rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <div>
+                  <label class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Shift</label>
+                  <div class="grid grid-cols-2 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700">
+                    <button
+                      type="button"
+                      @click="setShift('PAGI')"
+                      :class="shift === 'PAGI' ? 'bg-blue-700 text-white dark:bg-blue-600' : 'bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'"
+                      class="py-2 text-sm font-medium transition-colors"
+                    >
+                      Pagi
+                    </button>
+                    <button
+                      type="button"
+                      @click="setShift('SIANG')"
+                      :class="shift === 'SIANG' ? 'bg-blue-700 text-white dark:bg-blue-600' : 'bg-white text-slate-700 hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800'"
+                      class="border-l border-slate-200 py-2 text-sm font-medium transition-colors dark:border-slate-700"
+                    >
+                      Siang
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="tanggal-input" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Tanggal</label>
+                  <input
+                    id="tanggal-input"
+                    type="date"
+                    :value="dateIso"
+                    @change="setDate($event.target.value)"
+                    class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+
+                <div>
+                  <label for="guru-piket-input" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Guru piket</label>
+                  <input
+                    id="guru-piket-input"
+                    type="text"
+                    :value="guruPiket"
+                    @input="setGuruPiket($event.target.value)"
+                    placeholder="Nama guru piket"
+                    class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+
+                <div>
+                  <label for="auto-hadir-select" class="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Status kosong = otomatis Hadir?</label>
+                  <select
+                    id="auto-hadir-select"
+                    :value="autoPresent ? '1' : '0'"
+                    @change="setAutoPresent($event.target.value)"
+                    class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  >
+                    <option value="1">Ya</option>
+                    <option value="0">Tidak</option>
+                  </select>
+                </div>
+              </div>
+            </section>
+
+            <section aria-label="Ringkasan kehadiran hari ini" class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-8">
+              <template x-for="kpi in stats.items" :key="kpi.label">
+                <div class="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900">
+                  <div class="font-mono text-lg font-bold text-slate-900 tabular-nums dark:text-slate-100" x-text="kpi.value"></div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400" x-text="kpi.label"></div>
+                </div>
+              </template>
+            </section>
+          </div>
+        </template>
+
+        <!-- TAB 1: Form Input (jamiewilson/form-to-google-sheets) -->
+        <section x-show="activeTab === 'form'" class="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px]">
+          <div class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4 dark:border-slate-800">
+              <div>
+                <h2 class="font-display text-lg font-bold text-slate-900 dark:text-slate-100">
+                  Form Absensi Guru ke Google Sheets
+                </h2>
+                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  Menggunakan <span class="font-mono">FormData</span> langsung ke Google Apps Script tanpa login akun Google.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                @click="manualMode = !manualMode; syncFormScheduleSelection()"
+                class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                x-text="manualMode ? 'Gunakan Jadwal Otomatis' : 'Mode Input Manual'"
+              ></button>
+            </div>
+
+            <form name="submit-to-google-sheet" @submit.prevent="submitForm($event)" class="mt-5 space-y-4">
+              <input type="hidden" name="id" :value="generatedRowId" />
+              <input type="hidden" name="jam_pelajaran" :value="jamPelajaranLabel" />
+              <input type="hidden" name="kelas_mengajar" :value="kelasMengajarLabel" />
+
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div>
+                  <label for="form-tanggal" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Tanggal</label>
+                  <input
+                    id="form-tanggal"
+                    name="tanggal"
+                    type="date"
+                    required
+                    :value="dateIso"
+                    @change="setDate($event.target.value)"
+                    class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+
+                <div>
+                  <label for="form-shift" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Shift</label>
+                  <select
+                    id="form-shift"
+                    name="shift"
+                    :value="shift"
+                    @change="setShift($event.target.value)"
+                    class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  >
+                    <option value="PAGI">PAGI</option>
+                    <option value="SIANG">SIANG</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="form-guru-piket" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Guru Piket</label>
+                  <input
+                    id="form-guru-piket"
+                    name="guru_piket"
+                    type="text"
+                    required
+                    :value="guruPiket"
+                    @input="setGuruPiket($event.target.value)"
+                    placeholder="Nama guru piket"
+                    class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+
+              <!-- Auto schedule selector -->
+              <template x-if="!manualMode && currentSchedule">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label for="form-jam" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Jam Pelajaran</label>
+                    <select
+                      id="form-jam"
+                      x-model.number="selectedJam"
+                      @change="syncFormScheduleSelection()"
+                      class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    >
+                      <template x-for="jam in jamOptions" :key="jam">
+                        <option :value="jam" :selected="Number(jam) === Number(selectedJam)" x-text="`Jam ke-${jam} (${currentSchedule.W[String(jam)]})`"></option>
+                      </template>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label for="form-kelas" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Kelas &amp; Guru Mengajar</label>
+                    <select
+                      id="form-kelas"
+                      x-model="selectedKelas"
+                      class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    >
+                      <template x-for="item in classesForJam" :key="`${item.kelas}-${item.kode}`">
+                        <option :value="item.kelas" :selected="item.kelas === selectedKelas" x-text="`${item.kelas} — ${item.guru} (Kode ${item.kode})`"></option>
+                      </template>
+                    </select>
+                  </div>
+                </div>
+              </template>
+
+              <!-- Manual selector -->
+              <template x-if="manualMode || !currentSchedule">
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div>
+                    <label for="form-jam-manual" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Jam Ke-</label>
+                    <input
+                      id="form-jam-manual"
+                      type="number"
+                      min="1"
+                      max="12"
+                      x-model.number="selectedJam"
+                      class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label for="form-kelas-manual" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Kelas</label>
+                    <input
+                      id="form-kelas-manual"
+                      type="text"
+                      required
+                      x-model="selectedKelas"
+                      placeholder="Contoh: XI AP1"
+                      class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label for="form-guru-manual" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Guru</label>
+                    <select
+                      id="form-guru-manual"
+                      x-model="manualKode"
+                      class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    >
+                      <template x-for="t in allTeacherOptions" :key="t.kode">
+                        <option :value="String(t.kode)" :selected="String(t.kode) === String(manualKode)" x-text="`${t.kode}. ${t.name}`"></option>
+                      </template>
+                    </select>
+                  </div>
+
+                  <div class="sm:col-span-3">
+                    <label for="form-waktu-manual" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Rentang Waktu</label>
+                    <input
+                      id="form-waktu-manual"
+                      type="text"
+                      x-model="manualWaktu"
+                      placeholder="07.30-08.00"
+                      class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+              </template>
+
+              <p
+                x-show="!currentSchedule && !manualMode"
+                class="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+              >
+                <span x-text="`${dayName} tidak memiliki jadwal KBM reguler. Anda dapat memilih tanggal Senin–Jumat atau mengaktifkan Mode Input Manual di kanan atas form.`"></span>
+              </p>
+
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label for="form-status" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Status Kehadiran</label>
+                  <select
+                    id="form-status"
+                    name="status_kehadiran"
+                    x-model="formStatus"
+                    class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  >
+                    <template x-for="st in statuses" :key="st">
+                      <option :value="st" :selected="st === formStatus" x-text="st"></option>
+                    </template>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="form-jam-masuk" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Jam Masuk (jika terlambat / menyusul)</label>
+                  <input
+                    id="form-jam-masuk"
+                    name="jam_masuk"
+                    type="text"
+                    x-model="formJamMasuk"
+                    placeholder="Mis. 07.45"
+                    class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label for="form-keterangan" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Keterangan / Alasan</label>
+                  <input
+                    id="form-keterangan"
+                    name="keterangan"
+                    type="text"
+                    x-model="formKeterangan"
+                    placeholder="Opsional (mis. Izin keluarga)"
+                    class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+
+                <div>
+                  <label for="form-pengganti" class="mb-1.5 block text-xs font-medium text-slate-600 dark:text-slate-300">Guru Pengganti / Tugas Kelas</label>
+                  <input
+                    id="form-pengganti"
+                    name="guru_pengganti"
+                    type="text"
+                    x-model="formPengganti"
+                    placeholder="Opsional (mis. Tugas LKS)"
+                    class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                  />
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                <div class="text-xs text-slate-500 dark:text-slate-400">
+                  <span x-text="activeEntry.guru || '-'"></span>
+                  <span aria-hidden="true"> · </span>
+                  <span class="font-mono" x-text="activeEntry.kelas || '-'"></span>
+                  <span aria-hidden="true"> · </span>
+                  <span class="font-mono tabular-nums" x-text="`Jam ${activeEntry.jam} (${activeEntry.waktu || '-'})`"></span>
+                </div>
+
+                <button
+                  type="submit"
+                  :disabled="isSubmittingForm || !activeEntry.kelas"
+                  class="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-800 disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500"
+                >
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+                  </svg>
+                  <span x-text="isSubmittingForm ? 'Mengirim...' : (scriptConfigured ? 'Kirim ke Google Sheets' : 'Simpan Absensi')"></span>
+                </button>
+              </div>
+            </form>
+
+            <div
+              x-show="formResult"
+              role="status"
+              :class="formResult?.type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300'"
+              class="mt-4 flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-medium"
+            >
+              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+              </svg>
+              <span x-text="formResult?.message || ''"></span>
+            </div>
+          </div>
+
+          <aside class="space-y-4">
+            <section class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <h3 class="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
+                Status Koneksi Google Sheets
+              </h3>
+              <p
+                class="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300"
+                x-text="scriptConfigured ? 'URL Web App Google Apps Script aktif. Setiap kali form dikirim, baris baru langsung masuk ke Google Sheet Anda tanpa login.' : 'URL Web App Apps Script belum dipasang. Pasang 1 kali agar form langsung menulis ke Google Spreadsheet Anda.'"
+              ></p>
+
+              <div
+                x-show="scriptConfigured"
+                x-text="state.scriptUrl"
+                class="mt-3 break-all rounded-lg bg-slate-50 px-3 py-2 font-mono text-[11px] text-slate-600 dark:bg-slate-950 dark:text-slate-400"
+              ></div>
+
+              <button
+                type="button"
+                @click="activeTab = 'sheets'"
+                class="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                x-text="scriptConfigured ? 'Kelola Pengaturan Sheets' : 'Hubungkan Google Sheets'"
+              ></button>
+            </section>
+
+            <section class="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <h3 class="font-display text-sm font-bold text-slate-900 dark:text-slate-100" x-text="`Ringkasan Jadwal ${dayName}`"></h3>
+              <p
+                class="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400"
+                x-text="currentSchedule ? `${currentSchedule.N}. Total ${currentSchedule.R.length} jam mengajar pada shift ${shift === 'PAGI' ? 'Pagi' : 'Siang'}.` : `${dayName} tidak memiliki jadwal KBM reguler.`"
+              ></p>
+            </section>
+          </aside>
+        </section>
+
+        <!-- TAB 2: Jadwal Per Jam -->
+        <section x-show="activeTab === 'jadwal'" class="mt-5 space-y-4">
+          <div x-show="!currentSchedule" class="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+            Tidak ada jadwal KBM pada hari ini. Pilih tanggal Senin sampai Jumat untuk mengisi absensi per jam.
+          </div>
+
+          <div x-show="currentSchedule" class="space-y-4">
+            <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+              <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div class="relative w-full sm:w-64">
+                  <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                  </svg>
+                  <input
+                    type="search"
+                    x-model="query"
+                    placeholder="Cari nama guru, kode, kelas..."
+                    class="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  />
+                </div>
+
+                <select
+                  aria-label="Filter jam pelajaran"
+                  x-model="jamFilter"
+                  class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  <option value="ALL">Semua Jam</option>
+                  <template x-for="jam in uniqueJams" :key="jam">
+                    <option :value="String(jam)" x-text="`Jam ke-${jam}`"></option>
+                  </template>
+                </select>
+
+                <select
+                  aria-label="Filter status kehadiran"
+                  x-model="statusFilter"
+                  class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  <option value="ALL">Semua Status</option>
+                  <option value="TIDAK_HADIR">Tidak Hadir / Terlambat</option>
+                  <option value="KOSONG">Belum Diisi</option>
+                  <template x-for="st in statuses" :key="st">
+                    <option :value="st" x-text="st"></option>
+                  </template>
+                </select>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  x-show="scriptConfigured"
+                  type="button"
+                  :disabled="pendingLogs.length === 0 || isSendingBatch"
+                  @click="sendPendingToSheet()"
+                  class="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800 disabled:opacity-50 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
+                >
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+                  </svg>
+                  <span x-text="isSendingBatch ? 'Mengirim ke Sheets...' : (pendingLogs.length > 0 ? `Kirim ${pendingLogs.length} Perubahan ke Sheets` : 'Semua Terkirim ke Sheets')"></span>
+                </button>
+
+                <button
+                  x-show="!scriptConfigured"
+                  type="button"
+                  @click="activeTab = 'sheets'"
+                  class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <span>Pasang URL Google Sheets</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+              <div x-show="groupedJams.length === 0" class="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+                Tidak ada data jadwal yang cocok dengan filter pencarian.
+              </div>
+
+              <div x-show="groupedJams.length > 0" class="divide-y divide-slate-200 dark:divide-slate-800">
+                <template x-for="jamGroup in groupedJams" :key="jamGroup.jam">
+                  <section class="p-4 sm:p-5">
+                    <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                      <h2 class="font-display text-sm font-bold text-slate-900 dark:text-slate-100" x-text="`Jam ke-${jamGroup.jam}`"></h2>
+                      <p class="font-mono text-xs text-slate-500 tabular-nums dark:text-slate-400" x-text="`${jamGroup.waktu} · ${jamGroup.items.length} kelas`"></p>
+                    </div>
+
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                      <template x-for="row in jamGroup.items" :key="row.id">
+                        <div class="py-2.5 first:pt-1 last:pb-1">
+                          <div class="grid grid-cols-1 gap-2 sm:grid-cols-[110px_1fr_170px] sm:items-center sm:gap-4">
+                            <div class="font-mono text-xs font-semibold text-slate-800 tabular-nums dark:text-slate-200 sm:text-sm" x-text="row.kelas"></div>
+
+                            <div class="min-w-0">
+                              <div class="truncate text-sm font-medium text-slate-900 dark:text-slate-100" x-text="row.guru"></div>
+                              <div class="font-mono text-xs text-slate-500 tabular-nums dark:text-slate-400" x-text="`Kode ${row.kode}`"></div>
+                            </div>
+
+                            <div>
+                              <select
+                                :aria-label="`Status ${row.guru} kelas ${row.kelas} jam ${row.jam}`"
+                                :value="row.s"
+                                @change="updateEntry(row, { s: $event.target.value, ...($event.target.value === 'Hadir' || !$event.target.value ? { j: '', k: '', p: '' } : {}) })"
+                                :class="statusSelectClass(row.s)"
+                                class="w-full rounded-lg border px-3 py-1.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-blue-600/30"
+                              >
+                                <template x-for="st in statusOptionsForJadwal()" :key="st || 'blank'">
+                                  <option :value="st" :selected="st === row.s" x-text="st || 'Belum diisi'"></option>
+                                </template>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div x-show="row.s && row.s !== 'Hadir'" class="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                            <input
+                              type="text"
+                              :value="row.j"
+                              @blur="if ($event.target.value !== row.j) updateEntry(row, { j: $event.target.value })"
+                              placeholder="Jam masuk (mis. 07.45)"
+                              class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            />
+                            <input
+                              type="text"
+                              :value="row.k"
+                              @blur="if ($event.target.value !== row.k) updateEntry(row, { k: $event.target.value })"
+                              placeholder="Keterangan / alasan"
+                              class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            />
+                            <input
+                              type="text"
+                              :value="row.p"
+                              @blur="if ($event.target.value !== row.p) updateEntry(row, { p: $event.target.value })"
+                              placeholder="Pengganti / tugas kelas"
+                              class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            />
+                            <button
+                              type="button"
+                              @click="applyAllForTeacher(row)"
+                              class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                            >
+                              Terapkan ke semua jam guru ini
+                            </button>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </section>
+                </template>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: Rekap -->
+        <section x-show="activeTab === 'rekap'" class="mt-5 space-y-4">
+          <div class="no-print flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+              <button
+                type="button"
+                @click="rekapSubView = 'harian'"
+                :class="rekapSubView === 'harian' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'"
+                class="rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                x-text="`Ketidakhadiran Hari Ini (${absentRows.length})`"
+              ></button>
+              <button
+                type="button"
+                @click="rekapSubView = 'bulanan'"
+                :class="rekapSubView === 'bulanan' ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-900 dark:text-slate-100' : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100'"
+                class="rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+              >
+                Rekap Bulanan
+              </button>
+            </div>
+
+            <div x-show="rekapSubView === 'harian'" class="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                @click="downloadDailyCsv()"
+                :disabled="absentRows.length === 0"
+                class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <span>Unduh CSV</span>
+              </button>
+              <button
+                type="button"
+                @click="printRekap()"
+                class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <span>Cetak</span>
+              </button>
+            </div>
+
+            <div x-show="rekapSubView === 'bulanan'" class="flex flex-wrap items-center gap-2">
+              <input
+                type="month"
+                aria-label="Pilih bulan rekap"
+                x-model="month"
+                class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              />
+              <button
+                type="button"
+                @click="downloadMonthlyCsv()"
+                :disabled="monthlySummary.length === 0"
+                class="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                <span>Unduh CSV Bulanan</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Daily Absence Table -->
+          <div x-show="rekapSubView === 'harian'" class="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div x-show="!currentSchedule" class="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+              Tidak ada jadwal KBM pada hari yang dipilih.
+            </div>
+            <div x-show="currentSchedule && absentRows.length === 0" class="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+              Semua guru tercatat hadir pada tanggal dan shift ini.
+            </div>
+            <table x-show="currentSchedule && absentRows.length > 0" class="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+                  <th class="px-4 py-2.5 whitespace-nowrap">Jam</th>
+                  <th class="px-4 py-2.5 whitespace-nowrap">Waktu</th>
+                  <th class="px-4 py-2.5 whitespace-nowrap">Kelas</th>
+                  <th class="px-4 py-2.5 whitespace-nowrap">Guru</th>
+                  <th class="px-4 py-2.5 whitespace-nowrap">Status</th>
+                  <th class="px-4 py-2.5 whitespace-nowrap">Jam Masuk</th>
+                  <th class="px-4 py-2.5 whitespace-nowrap">Keterangan</th>
+                  <th class="px-4 py-2.5 whitespace-nowrap">Pengganti</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                <template x-for="row in absentRows" :key="row.id">
+                  <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td class="px-4 py-2.5 font-mono text-xs tabular-nums whitespace-nowrap" x-text="row.jam"></td>
+                    <td class="px-4 py-2.5 font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap dark:text-slate-400" x-text="row.w"></td>
+                    <td class="px-4 py-2.5 font-mono text-xs font-semibold whitespace-nowrap" x-text="row.kelas"></td>
+                    <td class="px-4 py-2.5 whitespace-nowrap" x-text="row.guru"></td>
+                    <td class="px-4 py-2.5 text-xs whitespace-nowrap" :class="statusTextClass(row.s)" x-text="row.s"></td>
+                    <td class="px-4 py-2.5 font-mono text-xs tabular-nums whitespace-nowrap" x-text="row.j || '-'"></td>
+                    <td class="px-4 py-2.5 text-xs text-slate-600 dark:text-slate-300" x-text="row.k || '-'"></td>
+                    <td class="px-4 py-2.5 text-xs text-slate-600 dark:text-slate-300" x-text="row.p || '-'"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Monthly Summary Table -->
+          <div x-show="rekapSubView === 'bulanan'" class="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div x-show="monthlySummary.length === 0" class="px-6 py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+              Belum ada data absensi pada bulan ini.
+            </div>
+            <table x-show="monthlySummary.length > 0" class="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+                  <th class="px-4 py-2.5 whitespace-nowrap">Kode</th>
+                  <th class="px-4 py-2.5 whitespace-nowrap">Nama Guru</th>
+                  <th class="px-4 py-2.5 text-right whitespace-nowrap">Total JP</th>
+                  <template x-for="st in statuses" :key="st">
+                    <th class="px-4 py-2.5 text-right whitespace-nowrap" x-text="st"></th>
+                  </template>
+                  <th class="px-4 py-2.5 text-right whitespace-nowrap">% Hadir</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                <template x-for="item in monthlySummary" :key="item.kode">
+                  <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td class="px-4 py-2.5 font-mono text-xs text-slate-500 tabular-nums whitespace-nowrap dark:text-slate-400" x-text="item.kode"></td>
+                    <td class="px-4 py-2.5 font-medium whitespace-nowrap" x-text="item.name"></td>
+                    <td class="px-4 py-2.5 text-right font-mono text-xs font-semibold tabular-nums whitespace-nowrap" x-text="item.total"></td>
+                    <template x-for="st in statuses" :key="`${item.kode}-${st}`">
+                      <td class="px-4 py-2.5 text-right font-mono text-xs tabular-nums whitespace-nowrap" x-text="item[st]"></td>
+                    </template>
+                    <td class="px-4 py-2.5 text-right font-mono text-xs font-semibold tabular-nums whitespace-nowrap" x-text="item.total > 0 ? `${Math.round((item.Hadir / item.total) * 100)}%` : '0%'"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TAB 4: Pengaturan Sheets (jamiewilson/form-to-google-sheets) -->
+        <section x-show="activeTab === 'sheets'" class="mt-5 space-y-6">
+          <div class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+            <h2 class="font-display text-base font-bold text-slate-900 dark:text-slate-100">
+              Koneksi Google Sheets (jamiewilson/form-to-google-sheets)
+            </h2>
+            <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              Cukup tempelkan URL Web App dari Google Apps Script Anda. Semua guru piket dapat langsung mengirim absensi dari HP atau laptop tanpa perlu login akun Google.
+            </p>
+
+            <form @submit.prevent="saveScriptUrl()" class="mt-4 space-y-3">
+              <label for="apps-script-url-input" class="block text-xs font-medium text-slate-600 dark:text-slate-300">
+                URL Web App Google Apps Script (<span class="font-mono">scriptURL</span>)
+              </label>
+              <div class="flex flex-col gap-2 sm:flex-row">
+                <input
+                  id="apps-script-url-input"
+                  type="url"
+                  x-model="scriptUrlInput"
+                  placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                  class="w-full flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+                <button
+                  type="submit"
+                  class="rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
+                >
+                  Simpan URL
+                </button>
+              </div>
+            </form>
+
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                :disabled="isTesting"
+                @click="testSheetPost()"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                x-text="isTesting ? 'Menguji...' : 'Tes Kirim ke Sheet'"
+              ></button>
+
+              <button
+                type="button"
+                :disabled="isLoadingSheetRows"
+                @click="fetchSheetRows()"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                x-text="isLoadingSheetRows ? 'Memuat...' : 'Baca Data dari Google Sheets'"
+              ></button>
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+            <h3 class="font-display text-base font-bold text-slate-900 dark:text-slate-100">
+              Panduan Pemasangan 4 Langkah (Sekali Saja)
+            </h3>
+            <ol class="mt-3 list-decimal space-y-2 pl-5 text-xs leading-relaxed text-slate-600 sm:text-sm dark:text-slate-300">
+              <li>Buat Google Spreadsheet baru di <span class="font-mono">sheets.new</span>, lalu pastikan nama tab pertama adalah <span class="font-mono font-semibold">Sheet1</span>.</li>
+              <li>Buka menu <strong class="font-semibold text-slate-800 dark:text-slate-100">Extensions &gt; Apps Script</strong>, hapus kode bawaan, lalu tempel kode Apps Script di bawah ini dan klik <strong class="font-semibold text-slate-800 dark:text-slate-100">Save</strong>.</li>
+              <li>Di bagian atas editor Apps Script, pilih fungsi <span class="font-mono font-semibold">initialSetup</span> lalu klik <strong class="font-semibold text-slate-800 dark:text-slate-100">Run</strong> dan izinkan akses. (11 kolom header: <span class="font-mono">id, timestamp, tanggal, shift, guru_piket, jam_pelajaran, kelas_mengajar, status_kehadiran, jam_masuk, keterangan, guru_pengganti</span>).</li>
+              <li>Klik <strong class="font-semibold text-slate-800 dark:text-slate-100">Deploy &gt; New deployment</strong> → tipe <strong class="font-semibold text-slate-800 dark:text-slate-100">Web app</strong> → setel <em>Execute as: Me</em> dan <em>Who has access: Anyone</em> → klik <strong class="font-semibold text-slate-800 dark:text-slate-100">Deploy</strong>, lalu salin Web App URL dan tempel di kolom di atas.</li>
+            </ol>
+
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                @click="copyAppsScript()"
+                class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200"
+                x-text="copiedScript ? 'Kode Apps Script Tersalin' : 'Salin Kode Apps Script'"
+              ></button>
+
+              <button
+                type="button"
+                @click="copyHeaders()"
+                class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+                x-text="copiedHeaders ? 'Header 11 Kolom Tersalin' : 'Salin Header 11 Kolom'"
+              ></button>
+            </div>
+
+            <pre class="mt-4 max-h-64 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-[11px] leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200" x-text="appsScriptCode"></pre>
+          </div>
+
+          <!-- Sheet rows loaded via doGet -->
+          <div x-show="sheetRows !== null" class="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+              <h3 class="font-display text-base font-bold text-slate-900 dark:text-slate-100" x-text="`Data Terbaru di Google Sheets (${sheetRows ? sheetRows.length : 0} baris)`"></h3>
+            </div>
+            <div class="overflow-x-auto">
+              <div x-show="sheetRows && sheetRows.length === 0" class="px-6 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                Belum ada baris data di Google Sheets selain header.
+              </div>
+              <table x-show="sheetRows && sheetRows.length > 0" class="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50/70 font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+                    <th class="px-4 py-2.5 whitespace-nowrap">tanggal</th>
+                    <th class="px-4 py-2.5 whitespace-nowrap">shift / jam_pelajaran</th>
+                    <th class="px-4 py-2.5 whitespace-nowrap">kelas_mengajar</th>
+                    <th class="px-4 py-2.5 whitespace-nowrap">status_kehadiran</th>
+                    <th class="px-4 py-2.5 whitespace-nowrap">keterangan</th>
+                    <th class="px-4 py-2.5 whitespace-nowrap">guru_piket</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  <template x-for="(row, idx) in (sheetRows || [])" :key="`${row.id || row.timestamp || idx}-${idx}`">
+                    <tr>
+                      <td class="px-4 py-2.5 font-mono tabular-nums whitespace-nowrap" x-text="String(row.tanggal || '').slice(0, 10)"></td>
+                      <td class="px-4 py-2.5 font-mono tabular-nums whitespace-nowrap" x-text="`${row.shift || ''} · ${row.jam_pelajaran || ''}`"></td>
+                      <td class="px-4 py-2.5 whitespace-nowrap" x-text="row.kelas_mengajar || '-'"></td>
+                      <td class="px-4 py-2.5 font-semibold whitespace-nowrap" x-text="row.status_kehadiran || '-'"></td>
+                      <td class="px-4 py-2.5 text-slate-600 dark:text-slate-300" x-text="[row.jam_masuk, row.keterangan, row.guru_pengganti].filter(Boolean).join(' · ') || '-'"></td>
+                      <td class="px-4 py-2.5 whitespace-nowrap" x-text="row.guru_piket || '-'"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Local Input History -->
+          <div class="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <div class="border-b border-slate-200 px-5 py-4 dark:border-slate-800">
+              <h3 class="font-display text-base font-bold text-slate-900 dark:text-slate-100">
+                Riwayat Input di Perangkat Ini
+              </h3>
+            </div>
+            <div class="overflow-x-auto">
+              <div x-show="recentLogs.length === 0" class="px-6 py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                Belum ada aktivitas input absensi.
+              </div>
+              <table x-show="recentLogs.length > 0" class="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50/70 font-semibold text-slate-500 dark:border-slate-800 dark:bg-slate-950/60 dark:text-slate-400">
+                    <th class="px-4 py-2.5 whitespace-nowrap">Tanggal &amp; Shift</th>
+                    <th class="px-4 py-2.5 whitespace-nowrap">Jam / Kelas</th>
+                    <th class="px-4 py-2.5 whitespace-nowrap">Guru</th>
+                    <th class="px-4 py-2.5 whitespace-nowrap">Status</th>
+                    <th class="px-4 py-2.5 whitespace-nowrap">Google Sheets</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                  <template x-for="log in recentLogs" :key="log.id">
+                    <tr>
+                      <td class="px-4 py-2.5 font-mono tabular-nums whitespace-nowrap" x-text="`${log.date} · ${log.shift}`"></td>
+                      <td class="px-4 py-2.5 font-mono tabular-nums whitespace-nowrap" x-text="`Jam ${log.jam} · ${log.kelas}`"></td>
+                      <td class="px-4 py-2.5 whitespace-nowrap" x-text="log.guru"></td>
+                      <td class="px-4 py-2.5 whitespace-nowrap" :class="statusTextClass(log.status)" x-text="log.status"></td>
+                      <td class="px-4 py-2.5 whitespace-nowrap">
+                        <span :class="log.synced ? 'font-medium text-emerald-700 dark:text-emerald-400' : 'font-medium text-amber-700 dark:text-amber-400'" x-text="log.synced ? 'Terkirim' : 'Menunggu Kirim'"></span>
+                      </td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Share Link Modal -->
+      <div
+        x-show="shareModalOpen"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="share-modal-title"
+        class="no-print fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-[2px]"
+        @click="shareModalOpen = false"
+      >
+        <div
+          class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-slate-900"
+          @click.stop
+        >
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h2 id="share-modal-title" class="font-display text-base font-bold text-slate-900 dark:text-slate-100">
+                Bagikan Link Absensi (Chrome)
+              </h2>
+              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                Guru piket dapat langsung mengisi dan mengirim ke Google Sheets tanpa login.
+              </p>
+            </div>
+            <button
+              type="button"
+              @click="shareModalOpen = false"
+              aria-label="Tutup jendela bagikan link"
+              class="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="mt-4 space-y-3">
+            <label x-show="isCustomScript" class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+              <input
+                type="checkbox"
+                x-model="includeScriptInShare"
+                class="h-4 w-4 rounded border-slate-300 text-blue-700 focus:ring-blue-600"
+              />
+              <span>Sertakan URL Apps Script kustom pada link</span>
+            </label>
+
+            <div class="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="text"
+                readonly
+                :value="effectiveShareUrl"
+                aria-label="Link website absensi"
+                @click="$event.target.select()"
+                class="w-full flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-800 focus:border-blue-600 focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+              />
+              <button
+                type="button"
+                @click="copyShareLink()"
+                class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-800 whitespace-nowrap shrink-0 dark:bg-blue-600 dark:hover:bg-blue-500"
+                x-text="linkCopied ? 'Tersalin' : 'Salin Link'"
+              ></button>
+            </div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center gap-2">
+            <a
+              :href="effectiveShareUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <span>Buka di Tab Baru Chrome</span>
+            </a>
+
+            <a
+              :href="whatsappShareUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
+            >
+              <span>Bagikan ke WhatsApp</span>
+            </a>
+
+            <button
+              x-show="canNativeShare"
+              type="button"
+              @click="nativeShare()"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+            >
+              <span>Bagikan...</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast -->
+      <div
+        x-show="toast"
+        role="status"
+        aria-live="polite"
+        x-text="toast || ''"
+        class="no-print fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white shadow-lg dark:bg-slate-100 dark:text-slate-900"
+      ></div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
