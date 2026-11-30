@@ -787,7 +787,10 @@
         includeScriptInShare: false,
         linkCopied: false,
         toast: null,
+        toastType: 'info',
         _toastTimer: 0,
+        alertBanner: null,
+        _alertTimer: 0,
 
         statuses: ATTENDANCE_STATUSES,
 
@@ -830,15 +833,39 @@
           }
         },
 
-        showToast: function (message) {
+        showToast: function (message, type) {
           var self = this;
           this.toast = message;
+          this.toastType = type || 'info';
           if (this._toastTimer) {
             window.clearTimeout(this._toastTimer);
           }
           this._toastTimer = window.setTimeout(function () {
             self.toast = null;
-          }, 3000);
+          }, 3500);
+        },
+
+        showAlert: function (type, title, message) {
+          var self = this;
+          this.alertBanner = {
+            type: type === 'error' ? 'error' : 'success',
+            title: title,
+            message: message,
+          };
+          if (this._alertTimer) {
+            window.clearTimeout(this._alertTimer);
+          }
+          this._alertTimer = window.setTimeout(function () {
+            self.alertBanner = null;
+          }, 6000);
+        },
+
+        closeAlert: function () {
+          this.alertBanner = null;
+          if (this._alertTimer) {
+            window.clearTimeout(this._alertTimer);
+            this._alertTimer = 0;
+          }
         },
 
         toggleDarkMode: function () {
@@ -1118,7 +1145,8 @@
                   (res.row != null ? res.row : 'baru') +
                   ')';
                 self.formResult = { type: 'success', message: msg };
-                self.showToast(msg);
+                self.showAlert('success', 'Berhasil Terkirim', msg);
+                self.showToast(msg, 'success');
                 self.recordFormEntry(true);
                 if (self.formStatus !== 'Hadir') {
                   self.formJamMasuk = '';
@@ -1131,9 +1159,10 @@
                   err && err.message
                     ? err.message
                     : 'Gagal mengirim ke Google Sheets';
-                self.showToast(msg);
+                self.showAlert('error', 'Gagal Terkirim', msg);
+                self.showToast(msg, 'error');
                 self.formResult = {
-                  type: 'local',
+                  type: 'error',
                   message: msg + ' Data tetap dicatat di riwayat lokal.',
                 };
                 self.recordFormEntry(false);
@@ -1143,9 +1172,10 @@
               });
           } else {
             var msg =
-              'Tersimpan di aplikasi. Hubungkan URL Apps Script di tab Pengaturan Sheets untuk kirim otomatis.';
-            this.formResult = { type: 'local', message: msg };
-            this.showToast('Tersimpan di riwayat lokal');
+              'URL Apps Script belum terpasang. Hubungkan di tab Pengaturan Sheets agar terkirim ke Google Sheets.';
+            this.formResult = { type: 'error', message: msg };
+            this.showAlert('error', 'Gagal Terkirim', msg);
+            this.showToast(msg, 'error');
             this.recordFormEntry(false);
             if (this.formStatus !== 'Hadir') {
               this.formJamMasuk = '';
@@ -1432,16 +1462,17 @@
                 lastSubmittedAt: new Date().toISOString(),
               });
               self.persistState();
-              self.showToast(
-                payloadRows.length + ' baris berhasil dikirim ke Google Sheets'
-              );
+              var okMsg = payloadRows.length + ' baris berhasil dikirim ke Google Sheets';
+              self.showAlert('success', 'Berhasil Terkirim', okMsg);
+              self.showToast(okMsg, 'success');
             })
             .catch(function (err) {
-              self.showToast(
+              var errMsg =
                 err && err.message
                   ? err.message
-                  : 'Gagal mengirim data ke Google Sheets'
-              );
+                  : 'Gagal mengirim data ke Google Sheets';
+              self.showAlert('error', 'Gagal Terkirim', errMsg);
+              self.showToast(errMsg, 'error');
             })
             .finally(function () {
               self.isSendingBatch = false;
@@ -1594,14 +1625,17 @@
 
           submitFormDataToGoogleSheet(target, fd)
             .then(function (res) {
-              self.showToast(
+              var okMsg =
                 'Tes berhasil! Baris ke-' +
-                  (res.row != null ? res.row : 'baru') +
-                  ' ditulis ke Google Sheets.'
-              );
+                (res.row != null ? res.row : 'baru') +
+                ' ditulis ke Google Sheets.';
+              self.showAlert('success', 'Berhasil Terkirim', okMsg);
+              self.showToast(okMsg, 'success');
             })
             .catch(function (err) {
-              self.showToast(err && err.message ? err.message : 'Tes koneksi gagal');
+              var errMsg = err && err.message ? err.message : 'Tes koneksi gagal';
+              self.showAlert('error', 'Gagal Terkirim', errMsg);
+              self.showToast(errMsg, 'error');
             })
             .finally(function () {
               self.isTesting = false;
@@ -1613,7 +1647,8 @@
           var target = this.scriptUrlInput.trim();
           if (!isValidScriptUrl(target)) {
             this.showToast(
-              'Masukkan URL Web App Apps Script yang valid terlebih dahulu.'
+              'Masukkan URL Web App Apps Script yang valid terlebih dahulu.',
+              'error'
             );
             return;
           }
@@ -1621,14 +1656,16 @@
           fetchRowsFromGoogleSheet(target)
             .then(function (rows) {
               self.sheetRows = rows;
-              self.showToast(
-                'Berhasil memuat ' + rows.length + ' baris terbaru dari Google Sheets'
-              );
+              var okMsg =
+                'Berhasil memuat ' + rows.length + ' baris terbaru dari Google Sheets';
+              self.showAlert('success', 'Berhasil Terhubung', okMsg);
+              self.showToast(okMsg, 'success');
             })
             .catch(function (err) {
-              self.showToast(
-                err && err.message ? err.message : 'Gagal membaca Google Sheets'
-              );
+              var errMsg =
+                err && err.message ? err.message : 'Gagal membaca Google Sheets';
+              self.showAlert('error', 'Gagal Membaca Google Sheets', errMsg);
+              self.showToast(errMsg, 'error');
             })
             .finally(function () {
               self.isLoadingSheetRows = false;

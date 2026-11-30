@@ -547,12 +547,15 @@
 
             <div
               x-show="formResult"
-              role="status"
-              :class="formResult?.type === 'success' ? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300' : 'border-slate-200 bg-slate-50 text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300'"
-              class="mt-4 flex items-center gap-2 rounded-lg border px-3.5 py-2.5 text-xs font-medium"
+              role="alert"
+              :class="formResult?.type === 'success' ? 'border-emerald-500 bg-emerald-50 text-emerald-900 dark:border-emerald-500/70 dark:bg-emerald-950/70 dark:text-emerald-200' : 'border-rose-500 bg-rose-50 text-rose-900 dark:border-rose-500/70 dark:bg-rose-950/70 dark:text-rose-200'"
+              class="mt-4 flex items-center gap-2.5 rounded-lg border px-4 py-3 text-xs font-semibold"
             >
-              <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <svg x-show="formResult?.type === 'success'" class="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+              </svg>
+              <svg x-show="formResult?.type !== 'success'" class="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>
               </svg>
               <span x-text="formResult?.message || ''"></span>
             </div>
@@ -1120,13 +1123,44 @@
         </div>
       </div>
 
+      <!-- Alert Berhasil (Hijau) / Gagal (Merah) -->
+      <div
+        x-show="alertBanner"
+        role="alert"
+        aria-live="assertive"
+        :class="alertBanner?.type === 'success' ? 'border-emerald-500 bg-emerald-600 text-white' : 'border-rose-500 bg-rose-600 text-white'"
+        class="no-print fixed right-4 top-4 z-50 flex w-[calc(100%-2rem)] max-w-sm items-start gap-3 rounded-xl border p-4 shadow-xl"
+      >
+        <svg x-show="alertBanner?.type === 'success'" class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
+        </svg>
+        <svg x-show="alertBanner?.type === 'error'" class="mt-0.5 h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>
+        </svg>
+        <div class="min-w-0 flex-1">
+          <div class="text-xs font-bold uppercase tracking-wide" x-text="alertBanner?.title || ''"></div>
+          <p class="mt-0.5 text-xs leading-relaxed opacity-95" x-text="alertBanner?.message || ''"></p>
+        </div>
+        <button
+          type="button"
+          @click="closeAlert()"
+          aria-label="Tutup notifikasi"
+          class="rounded p-0.5 opacity-80 transition-opacity hover:opacity-100"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
       <!-- Toast -->
       <div
         x-show="toast"
         role="status"
         aria-live="polite"
         x-text="toast || ''"
-        class="no-print fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white shadow-lg dark:bg-slate-100 dark:text-slate-900"
+        :class="toastType === 'success' ? 'bg-emerald-600 text-white' : (toastType === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900')"
+        class="no-print fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-lg px-4 py-2 text-xs font-semibold shadow-lg"
       ></div>
     </div>
   </body>
