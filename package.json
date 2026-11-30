@@ -9,10 +9,8 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "node server.ts",
-    "build": "vite build",
-    "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "build": "node --check app.js && node -e \"const fs=require('fs');if(!fs.existsSync('index.html')||!fs.existsSync('app.js'))process.exit(1);console.log('Static vanilla site ready')\"",
+    "lint": "node --check app.js"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

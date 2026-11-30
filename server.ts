@@ -2,9 +2,6 @@ import express from 'express';
 import type { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import dotenv from 'dotenv';
-
-dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,7 +29,7 @@ function resolvePublicOrigin(req: Request): string {
   return `${proto}://${publicHost}`;
 }
 
-async function startServer() {
+function startServer() {
   const app = express();
   app.set('trust proxy', true);
 
@@ -75,27 +72,18 @@ async function startServer() {
     });
   });
 
-  const isProd = process.env.NODE_ENV === 'production';
+  app.get('/app.js', (_req: Request, res: Response) => {
+    res.sendFile(path.join(__dirname, 'app.js'));
+  });
 
-  if (!isProd) {
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
-  }
+  app.get('*', (_req: Request, res: Response) => {
+    res.sendFile(path.join(__dirname, 'index.html'));
+  });
 
   const port = Number(process.env.PORT) || 3000;
   app.listen(port, '0.0.0.0', () => {
     console.log(
-      `absensigurusmksmuliabuana server listening on http://0.0.0.0:${port}/absensigurusmksmuliabuana`
+      `absensigurusmksmuliabuana static server listening on http://0.0.0.0:${port}/absensigurusmksmuliabuana`
     );
   });
 }
