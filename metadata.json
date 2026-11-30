@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix absensigurusmksmuliabuana",
+  "description": "Aplikasi Absensi Guru Piket per Jam SMA/SMK Mulia Buana Parungpanjang dengan sinkronisasi otomatis ke Google Spreadsheet.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
